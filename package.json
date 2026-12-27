@@ -1,0 +1,51 @@
+{
+  "name": "@bugslogger/laoc",
+  "version": "0.1.0",
+  "description": "Self-hosted calling SDK for web, React Native and backend integrations",
+  "license": "MIT",
+  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "type": "commonjs",
+  "main": "./dist/sdk-web/index.js",
+  "react-native": "./dist/sdk-react-native/index.js",
+  "exports": {
+    ".": {
+      "react-native": "./dist/sdk-react-native/index.js",
+      "default": "./dist/sdk-web/index.js"
+    },
+    "./web": "./dist/sdk-web/index.js",
+    "./react-native": "./dist/sdk-react-native/index.js",
+    "./server": "./dist/sdk-server/index.js",
+    "./core": "./dist/sdk-core/index.js",
+    "./protocol": "./dist/protocol/index.js",
+    "./ui/react": "./dist/ui-react/index.js",
+    "./ui/react-native": "./dist/ui-react-native/index.js",
+    "./lan-signaling": "./dist/lan-signaling/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist/", "README.md", "CHANGELOG.md", "LICENSE"],
+  "scripts": {
+    "build": "node ../../infrastructure/scripts/build-laoc.js",
+    "prepack": "node ../../infrastructure/scripts/build-laoc.js"
+  },
+  "engines": {"node": ">=22.13 <25"},
+  "dependencies": {
+    "socket.io-client": "4.8.4",
+    "uuid": "11.1.1",
+    "ws": "8.23.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": ">=18 <20",
+    "react-native": ">=0.76 <0.90",
+    "react-native-webrtc": "155.0.2",
+    "react-native-get-random-values": "2.1.0",
+    "react-native-callkeep": ">=4.6.1 <5"
+  },
+  "peerDependenciesMeta": {
+    "react": {"optional": true},
+    "react-native": {"optional": true},
+    "react-native-webrtc": {"optional": true},
+    "react-native-get-random-values": {"optional": true},
+    "react-native-callkeep": {"optional": true}
+  }
+}
