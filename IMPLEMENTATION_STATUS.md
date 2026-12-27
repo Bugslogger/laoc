@@ -16,6 +16,12 @@ Updated 27 December 2026. The calling system is an independent project; the mess
 
 The C1 signaling/control plane and C2 web P2P implementation are available locally. Chromium tests exercise real WebRTC RTP with synthetic capture; they do not establish physical-device, separate-network, production or reviewed E2EE support. C2 through C5 and C7/C8 acceptance remain outstanding; C6 local packaging/integration acceptance passed. OS floors, public registry/licensing decisions, production host policy, group encryption and other decisions remain open in the specification.
 
+## Maintainer documentation — 27 December 2026
+
+- Added `docs/codebase-guide.md` covering every maintained top-level area, server subfolders/services, SDK and example entry points, native shells, infrastructure/test ownership, generated/private paths, storage boundaries and startup/online/local/webhook/admin/migration/recovery flows. Includes diagrams, debugging pointers and root commands; linked from README and architecture documentation.
+- Corrected stale Sequelize references in `docs/architecture.md` to the current `pg` persistence and database/Redis ownership guards. Group foundation, physical/native/public-network and actual messaging migration boundaries remain explicit. This is documentation-only; no runtime behavior or acceptance gate changed. The maintainer guide is not added to the customer docs site's explicit public page list.
+- Documentation verification: all 128 relative links in the new guide, architecture page and README resolved; all three Mermaid diagrams parsed successfully; `git diff --check` passed. No application servers or full runtime test suites were started for this documentation-only change.
+
 ## C8 standalone migration toolkit — 27 December 2026
 
 - Implemented public backend migration exports: scoped immutable user/device identity mappings; durable provider reservations and verified call bindings; independent 1:1 REST provider; default-existing-provider rollout flags, evidence declarations, stable cohorts and policy revision/audit; pinned creation/action retries and incoming route lookup; drain/retirement blockers. An unavailable or uncertain provider never triggers cross-provider failover.

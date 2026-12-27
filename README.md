@@ -2,6 +2,8 @@
 
 This is a separate calling project governed by [CALLING_SYSTEM.md](docs/CALLING_SYSTEM.md). C1 implements a standalone online 1:1 control plane: tenant/application authentication, scoped calling tokens, transactional call state, REST and Socket.IO signaling. C2 adds headless web/RN SDK source, a real browser P2P demo and a mobile demo scaffold; physical-phone and separate-network acceptance remains incomplete. It has no runtime dependency on the messaging application or LiveKit. See [C2 setup and limits](docs/c2.md).
 
+For a folder-by-folder explanation, key source files, startup/call-flow diagrams, storage boundaries and debugging pointers, read the [codebase and code-flow guide](docs/codebase-guide.md). It describes the current implementation and distinguishes examples, generated files and unfinished features.
+
 Use Node 22.13+ within the declared engine range. Follow [C1 local setup, authorization and protocol](docs/c1.md). With a dedicated PostgreSQL `DATABASE_URL` in your ignored `.env` and Redis running locally:
 
 ```text
