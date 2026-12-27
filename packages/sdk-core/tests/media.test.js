@@ -68,6 +68,19 @@ test('call diagnostics retain path evidence after cleanup without identities, ad
   assert.equal(Object.isFrozen(report),true);assert.equal(Object.isFrozen(report.statistics),true);
   const text=JSON.stringify(report);for(const forbidden of ['alice','bob',a,b,'fingerprint','sdp','candidate:'])assert.equal(text.includes(forbidden),false);
 });
+test('audio diagnostics separate audio from video and preserve unsupported levels as unknown',()=>{
+  const report=new Map([
+    ['source',{id:'source',type:'media-source',kind:'audio',audioLevel:.25,timestamp:1000}],
+    ['audio-in',{id:'audio-in',type:'inbound-rtp',kind:'audio',bytesReceived:400,audioLevel:.5,timestamp:1000}],
+    ['audio-out',{id:'audio-out',type:'outbound-rtp',kind:'audio',bytesSent:600,timestamp:1000}],
+    ['video',{id:'video',type:'inbound-rtp',kind:'video',bytesReceived:100000,timestamp:1000}]
+  ]);
+  const first=summarizeStats(report);assert.equal(first.audio.bytesReceived,400);assert.equal(first.audio.bytesSent,600);
+  assert.equal(first.audio.inputLevel,.25);assert.equal(first.audio.outputLevel,.5);
+  report.get('audio-in').bytesReceived=1400;report.get('audio-in').timestamp=2000;delete report.get('audio-in').audioLevel;
+  const second=summarizeStats(report,first);assert.equal(second.audio.receiveBitrate,8000);assert.equal(second.audio.outputLevel,null);
+  assert.equal(summarizeStats(new Map()).audio.inputLevel,null);
+});
 test('screen share replaces video and stopping it releases capture and restores camera',async()=>{
   const f=fixture();await f.call.ensurePeer();const screen=stream();f.client.adapter.captureScreen=async()=>screen;
   const camera=f.media.getVideoTracks()[0];await f.call.startScreenShare();assert.equal(f.call.videoSender.track,screen.getVideoTracks()[0]);

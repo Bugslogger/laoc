@@ -15,6 +15,7 @@ const {createStreamReleaser}=require('./media-resources');
  * @returns {object} Client with independent lifecycle and unsubscribe/dispose methods.
  */
 function createCallingClient(options) {
+  if(options.mode==='local')return require('./local-client').createLocalCallingClient(options);
   const adapter=options.mediaAdapter;
   if(!adapter||typeof options.getAccessToken!=='function')throw new CallingError('INVALID_CONFIGURATION','A media adapter and token provider are required');
   const fetcher=options.fetch||globalThis.fetch;
@@ -79,14 +80,15 @@ function createCallingClient(options) {
       if(!ack.ok)throw new CallingError(ack.error.code,ack.error.message,ack.error);
       scheduleRefresh(ack.expiresAt);
     },
-    async startCall(input,{signal,...captureOptions}={}){
+    async startCall(input,{signal,idempotencyKey,...captureOptions}={}){
       ready();assertIdle();
       if(!Array.isArray(input.peerIds)||input.peerIds.length!==1||!['audio','video'].includes(input.kind)||input.mode&&input.mode!=='online')throw new CallingError('UNSUPPORTED','Only online 1:1 audio/video calls are supported');
       if(!client.getCapabilities().audio||input.kind==='video'&&!client.getCapabilities().video)throw new CallingError('UNSUPPORTED','Requested media capability is unavailable');
+      if(idempotencyKey!==undefined&&(typeof idempotencyKey!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)))throw new CallingError('INVALID_REQUEST','Call idempotency key must be a UUID');
       let stream;pendingCapture=true;
       try {
         checkCanceled(signal);await client.iceServers();checkCanceled(signal);stream=await capture(input.kind,captureOptions);checkCanceled(signal);
-        const snapshot=await request('/api/v1/calls',{method:'POST',body:{...input,mode:'online'},key:adapter.uuid()});
+        const snapshot=await request('/api/v1/calls',{method:'POST',body:{...input,mode:'online'},key:idempotencyKey||adapter.uuid()});
         const call=store(snapshot);call.attach(stream);stream=null;
         if(signal?.aborted||disposed){await client.action(call,'cancel');throw new CallingError('CANCELED','Operation canceled');}
         return call;

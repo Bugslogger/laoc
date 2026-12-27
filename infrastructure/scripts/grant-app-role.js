@@ -1,0 +1,4 @@
+require('../../server/config/load-env');
+const {Client}=require('pg');
+async function main(){const db=new Client({connectionString:process.env.DATABASE_URL});await db.connect();try{await db.query('BEGIN');await db.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');await db.query('GRANT USAGE ON SCHEMA public TO calling_app');const tables=(await db.query("SELECT tablename FROM pg_tables WHERE schemaname='public'")).rows;for(const {tablename}of tables)await db.query('GRANT '+(tablename==='calling_schema_migrations'?'SELECT':'SELECT,INSERT,UPDATE,DELETE')+' ON TABLE public."'+tablename.replaceAll('"','""')+'" TO calling_app');await db.query('COMMIT');}finally{await db.end();}}
+main().catch(()=>{console.error('Application role grants failed; use the migration owner connection.');process.exitCode=1;});

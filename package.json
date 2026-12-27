@@ -2,7 +2,7 @@
   "name": "independent-calling-system",
   "version": "0.0.1",
   "private": true,
-  "description": "Independent calling system; standalone C1 control plane",
+  "description": "Independent calling API, SDKs, local calling and integration examples",
   "engines": {
     "node": ">=22.13 <25"
   },
@@ -12,9 +12,28 @@
     "packages/*",
     "examples/demo-web",
     "examples/demo-backend",
-    "examples/demo-mobile"
+    "examples/demo-mobile",
+    "examples/docs-web"
   ],
   "scripts": {
+    "test:c8": "node --env-file-if-exists=.env --test packages/sdk-server/tests/migration*.test.js server/tests/migration-c8.test.js && node examples/migration-host/verify.js",
+    "demo:migration": "node examples/migration-host/verify.js",
+    "ops:security": "node infrastructure/scripts/security-report.js",
+    "ops:backup": "node infrastructure/scripts/backup.js",
+    "ops:manage": "node infrastructure/scripts/operations.js",
+    "ops:doctor": "node infrastructure/scripts/doctor.js",
+    "test:c7:backup": "node infrastructure/scripts/verify-backup.js",
+    "test:c7:load": "node tests/load/signaling.js",
+    "deploy:prepare": "node infrastructure/scripts/deploy-config.js",
+    "test:c7:deployment": "node infrastructure/scripts/verify-deployment.js",
+    "test:c7:process": "node infrastructure/scripts/verify-process.js",
+    "admin:create": "node server/script/create-customer-admin.js",
+    "sdk:pack": "node infrastructure/scripts/pack-sdks.js",
+    "test:c6:packages": "node infrastructure/scripts/verify-packed-host.js",
+    "test:c6:browser": "playwright test --config playwright.c6.config.js",
+    "demo:lan": "node infrastructure/scripts/lan-relay.js",
+    "test:c5": "node --test packages/sdk-core/tests/local*.test.js packages/lan-signaling/tests/*.test.js",
+    "test:c5:browser": "playwright test --config playwright.c5.config.js",
     "test": "node --env-file-if-exists=.env --test media-server/tests/*.test.js packages/*/tests/*.test.js server/tests/*.test.js",
     "migrate": "node server/migrations/run.js",
     "start": "node server/server.js",
@@ -36,7 +55,11 @@
     "demo:mobile": "npm start --workspace @calling-internal/demo-mobile",
     "turn:local": "node infrastructure/scripts/setup-turn-local.js",
     "demo:mobile:bundle": "node infrastructure/scripts/bundle-mobile.js",
-    "demo:android:build": "node infrastructure/scripts/build-android.js"
+    "demo:android:build": "node infrastructure/scripts/build-android.js",
+    "docs:web": "npm run dev --workspace @calling-internal/docs-web --",
+    "docs:build": "npm run build --workspace @calling-internal/docs-web",
+    "docs:preview": "npm run preview --workspace @calling-internal/docs-web --",
+    "docs:test": "node --test examples/docs-web/src/utils/*.test.js && playwright test --config playwright.docs.config.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

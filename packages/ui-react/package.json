@@ -1,0 +1,1 @@
+{"name":"@calling-internal/ui-react","version":"0.1.0","private":true,"license":"UNLICENSED","main":"index.js","exports":"./index.js","files":["*.js","README.md","CHANGELOG.md"],"peerDependencies":{"react":">=18 <20"}}

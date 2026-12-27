@@ -8,3 +8,4 @@ try {
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
+for(const name of ['DATABASE_URL','REDIS_URL'])if(process.env[name+'_FILE'])process.env[name]=require('node:fs').readFileSync(process.env[name+'_FILE'],'utf8').trim();

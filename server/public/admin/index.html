@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calling developer console</title><link rel="stylesheet" href="/admin/style.css"><script src="/admin/app.js" defer></script></head>
+<body><main><header><h1>Calling developer console</h1><p>Manage your applications and backend credentials.</p><button id="logout" hidden>Log out</button></header><p id="notice" role="status"></p>
+<section id="login"><h2>Customer login</h2><form id="login-form"><label>Email<input id="email" type="email" autocomplete="username" required maxlength="254"></label><label>Password<input id="password" type="password" autocomplete="current-password" required maxlength="128"></label><button>Log in</button></form><p>Your operator provisions customer accounts. Registration is not open to anonymous users.</p></section>
+<section id="dashboard" hidden><p id="identity"></p><form id="application-form"><label>Application name<input id="application-name" required maxlength="100"></label><button>Create application</button></form><div id="applications"></div></section>
+<section id="credential" hidden><h2>New API key — shown once</h2><p>Copy this key to your application backend’s secret storage. It cannot be retrieved again. Never put it in frontend code.</p><pre id="new-key"></pre><button id="dismiss-key">I saved the key</button></section>
+</main></body></html>

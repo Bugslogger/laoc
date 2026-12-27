@@ -1,0 +1,28 @@
+groups:
+  - name: calling
+    rules:
+      - alert: CallingApiUnavailable
+        expr: up{job="calling-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Calling metrics target is unavailable"}
+      - alert: CallingDependencyUnavailable
+        expr: calling_postgres_up == 0 or calling_redis_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Calling database or Redis is unavailable"}
+      - alert: CallingOutboxLag
+        expr: calling_outbox_oldest_seconds > 30
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Durable signaling delivery is delayed"}
+      - alert: CallingWebhookFailures
+        expr: calling_webhook_failed > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Webhook jobs require operator review"}
+      - alert: CallingSetupSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(calling_call_seconds_bucket{phase="setup"}[5m]))) > 5
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Reported call activation is slow; investigate media separately"}

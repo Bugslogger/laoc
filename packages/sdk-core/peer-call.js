@@ -203,6 +203,7 @@ class PeerCall {
       if(this.closed)return;
       try {
         const stats=await this.getStats();if(stats){this.emit('qualityChanged',{origin:'local',stats});
+          if(this.client.options.telemetry!==false&&this.client.getCapabilities().online&&this.client.connected&&this.peer()?.deviceId)await this.signal('call:quality',{rttMs:Math.min(60000,Math.max(0,stats.rttMs||0)),jitterMs:Math.min(60000,Math.max(0,stats.jitterMs||0)),packetLoss:Math.min(1,Math.max(0,stats.packetLoss||0)),connectionType:['direct','relay'].includes(stats.connectionType)?stats.connectionType:'unknown'});
           if(this.client.iceExpiration&&this.client.iceExpiration-Date.now()<60000&&this.client.connected)await this.restartIce();
           if(this.videoSender?.setParameters) {
             const parameters=this.videoSender.getParameters();

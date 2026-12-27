@@ -7,7 +7,7 @@ function attachSignaling(httpServer,runtime) {
     maxHttpBufferSize:65536,transports:['websocket'],serveClient:false,
     cors:{origin:runtime.origins,methods:['GET','POST']},
     allowRequest:(req,callback)=>callback(null,(!req.headers.origin || runtime.origins.includes(req.headers.origin)) &&
-      (!runtime.production || !!req.socket.encrypted || (runtime.trustLoopbackProxy && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && req.headers['x-forwarded-proto']==='https')))
+      (!runtime.production || !!req.socket.encrypted || (runtime.trustProxy(req.socket.remoteAddress) && req.headers['x-forwarded-proto']==='https')))
   });
   const namespace=io.of('/calls');
   namespace.use(async(socket,next)=> {
@@ -24,6 +24,7 @@ function attachSignaling(httpServer,runtime) {
       callId:message.callId,deviceId:socket.data.principal.deviceId,epoch:socket.data.epoch,seq:socket.data.outSeq++,type:message.type,payload:message.payload,revision:message.revision});
   }
   namespace.on('connection',socket=> {
+    runtime.metrics.gauge('socket_connections',namespace.sockets.size);runtime.logger.event('socket_connected',{source:'socket',outcome:'ok'});
     let queue=Promise.resolve(),queued=0;
     let expiration;
     function armExpiry() { clearTimeout(expiration);expiration=setTimeout(()=>socket.disconnect(true),Math.max(1,socket.data.principal.exp*1000-Date.now()));expiration.unref(); }
@@ -43,6 +44,7 @@ function attachSignaling(httpServer,runtime) {
       }).catch(error=> { if(typeof ack==='function')ack({ok:false,error:errorBody(error,randomUUID())}); }).finally(()=>{queued--;});
     });
     socket.on('command',(input,ack)=> {
+      const started=Date.now(),category=typeof input?.type==='string'&&input.type.startsWith('rtc:')?'rtc':typeof input?.type==='string'&&input.type.startsWith('call:')?'lifecycle':'invalid';
       if(queued>=32){if(typeof ack==='function')ack({ok:false,error:errorBody(new ApiError(429,'RATE_LIMITED','Command queue is full',true),randomUUID())});return;}
       queued++;
       queue=queue.then(async()=> {
@@ -68,6 +70,9 @@ function attachSignaling(httpServer,runtime) {
           const digest=createHash('sha256').update(JSON.stringify([e.callId,e.type,e.payload])).digest('hex');
           const duplicate=await runtime.redis.replay(p,e.requestId,digest);
           if (!duplicate) {
+            if(e.type==='call:quality'){
+              runtime.metrics.observe('reported_rtt_seconds',e.payload.rttMs/1000);runtime.metrics.observe('reported_jitter_seconds',e.payload.jitterMs/1000);runtime.metrics.observe('reported_packet_loss',e.payload.packetLoss);runtime.metrics.increment('media_path_reports',{path:e.payload.connectionType||'unknown'});
+            }
             for(const remote of namespace.sockets.values()) {
               const target=remote.data.principal;
               if (target.tenantId!==p.tenantId||target.applicationId!==p.applicationId||target.deviceId!==e.payload.targetDeviceId) continue;
@@ -81,9 +86,11 @@ function attachSignaling(httpServer,runtime) {
           result={revision};
         }
         ack({ok:true,eventId:e.eventId,revision:result.revision});
-      }).catch(error=> { if (typeof ack==='function') ack({ok:false,eventId:input?.eventId,error:errorBody(error,input?.requestId||randomUUID())}); }).finally(()=>{queued--;});
+        runtime.metrics.increment('socket_commands',{category,outcome:'ok'});runtime.metrics.observe('socket_seconds',(Date.now()-started)/1000,{category,outcome:'ok'});
+      }).catch(error=> {runtime.metrics.increment('socket_commands',{category,outcome:'rejected'});runtime.metrics.observe('socket_seconds',(Date.now()-started)/1000,{category,outcome:'rejected'});runtime.logger.event('socket_command',{source:'socket',outcome:'rejected'});if (typeof ack==='function') ack({ok:false,eventId:input?.eventId,error:errorBody(error,input?.requestId||randomUUID())}); }).finally(()=>{queued--;});
     });
-    socket.on('disconnect',()=> {
+    socket.on('disconnect',reason=> {
+      runtime.metrics.gauge('socket_connections',namespace.sockets.size);runtime.metrics.increment('socket_disconnects',{reason:['transport close','ping timeout','server namespace disconnect','client namespace disconnect'].includes(reason)?reason:'other'});runtime.logger.event('socket_disconnected',{source:'socket',outcome:'completed'});
       clearTimeout(expiration);clearInterval(presence);
       runtime.redis.absent(socket.data.principal,socket.id).catch(()=>{});
       const p=socket.data.principal;
@@ -98,10 +105,13 @@ function attachSignaling(httpServer,runtime) {
     for(const socket of namespace.sockets.values()) {
       const p=socket.data.principal;
       if (p.tenantId!==tenantId||p.applicationId!==message.applicationId) continue;
+      // Narrow candidates using durable metadata before the authoritative membership check.
+      // This avoids reauthenticating every socket in a busy tenant for each private event.
+      const participant=message.call.participants.find(row=>row.userId===p.sub);
+      if(!participant)continue;
       try {
         await runtime.tokens.authenticate(socket.data.token,'calls:read');
-        await runtime.calls.get(p,message.call.id);
-        const participant=message.call.participants.find(row=>row.userId===p.sub);
+        if(!await runtime.calls.canReceive(p,message.call.id))continue;
         const answeredElsewhere=!!participant.deviceId&&participant.deviceId!==p.deviceId;
         output(socket,{eventId:message.eventId,callId:message.call.id,type:message.type,revision:message.call.revision,
           payload:{call:message.call,answeredElsewhere}});

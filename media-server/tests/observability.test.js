@@ -1,0 +1,3 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {createSfuMetrics}=require('../observability');
+test('SFU metrics distinguish unavailable workers and export only numeric resource usage',async()=>{assert.deepEqual(await createSfuMetrics(null).collect(),{available:false});const metrics=createSfuMetrics({getWorker:()=>({closed:false,getResourceUsage:async()=>({ru_utime:4,ru_stime:3,ru_maxrss:1000,privateAddress:'hidden'})}),getResourceCounts:()=>({rooms:1,endpoints:2,transports:4,producers:2,consumers:2})});const output=await metrics.render();assert.match(output,/calling_sfu_worker_available 1/);assert.match(output,/calling_sfu_transports 4/);assert.doesNotMatch(output,/hidden|privateAddress/);});

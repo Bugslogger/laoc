@@ -50,4 +50,5 @@ function applySnapshot(current, incoming) {
   return Object.freeze({ state: incoming.state, revision: incoming.revision });
 }
 
-module.exports = { applySnapshot,createCallingClient:require('./client').createCallingClient,CallingError:require('./errors').CallingError,authorizeLocalPeer:require('./local-trust').authorizeLocalPeer };
+module.exports = { applySnapshot,createCallingClient:require('./client').createCallingClient,CallingError:require('./errors').CallingError,authorizeLocalPeer:require('./local-trust').authorizeLocalPeer,
+  ...require('./local-client'),...require('./local-identity'),...require('./local-transport'),...require('./local-history') };

@@ -1,0 +1,17 @@
+[Unit]
+Description=Apply approved calling metadata retention
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=calling
+Group=calling
+WorkingDirectory=/opt/calling-system
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/calling-system/.env
+ExecStart=/usr/bin/node infrastructure/scripts/operations.js retention --all-tenants --apply
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077

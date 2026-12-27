@@ -37,11 +37,35 @@ jobs:
       - run: npm test
       - run: npm run test:integration
       - run: npm run test:contract
+      - run: npm run ops:security
+      - run: npm run test:c7:backup
+      - run: npm run test:c7:process
+      - run: npm run test:c7:load
+      - run: npm run test:c6:packages
+      - run: npm run test:c8
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:c5:browser
+      - run: npm run test:c6:browser
+      - run: npm run docs:build
+      - run: npm run docs:test
+      - run: npm run test:c7:deployment
       - run: npm run demo:build
       - run: npm run setup:local
-      - run: npx playwright install --with-deps chromium
       - run: npm run turn:local
       - run: npm run test:e2e
         env:
           CALLING_TEST_TURN: '1'
       - run: npm run demo:mobile:bundle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calling-verification
+          path: |
+            .verification/c7/*report.json
+            .verification/c7/security-summary.json
+            .verification/c7/sbom.cdx.json
+            .verification/c7/backup-restore.json
+            .verification/c7/process.json
+            .verification/c6-packages/acceptance.json
+            .verification/c8/*acceptance.json
+          retention-days: 14

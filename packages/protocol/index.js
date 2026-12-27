@@ -44,7 +44,7 @@ const commandPayloads = Object.freeze({
   'rtc:answer':z.object({...target,...negotiation,sdp:z.string().min(1).max(48000)}).strict(),
   'rtc:ice':z.object({...target,...negotiation,candidate:z.object({candidate:z.string().max(4096),sdpMid:z.string().max(128).nullable(),sdpMLineIndex:z.number().int().min(0).max(65535).nullable(),usernameFragment:z.string().max(256).optional()}).strict().nullable()}).strict(),
   'rtc:restart':z.object(target).strict(),
-  'call:quality':z.object({...target,rttMs:z.number().min(0).max(60000),jitterMs:z.number().min(0).max(60000),packetLoss:z.number().min(0).max(1)}).strict()
+  'call:quality':z.object({...target,rttMs:z.number().min(0).max(60000),jitterMs:z.number().min(0).max(60000),packetLoss:z.number().min(0).max(1),connectionType:z.enum(['direct','relay','unknown']).optional()}).strict()
 });
 const commandSchema = envelopeSchema.superRefine((value,ctx)=> {
   const payload = commandPayloads[value.type];

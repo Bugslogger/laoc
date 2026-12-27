@@ -9,9 +9,13 @@ for(const filename of ['token-signing.key','operator.key']) {
   const target=path.join(folder,filename);
   if(!fs.existsSync(target))fs.writeFileSync(target,randomBytes(48).toString('base64url'),{flag:'wx',mode:0o600});
 }
+const webhookKey=path.join(folder,'webhook-encryption.key');if(!fs.existsSync(webhookKey))fs.writeFileSync(webhookKey,randomBytes(32),{flag:'wx',mode:0o600});
+for(const [name,binary]of [['metrics.key',false],['backup.key',true]]){const file=path.join(folder,name);if(!fs.existsSync(file))fs.writeFileSync(file,binary?randomBytes(32):randomBytes(32).toString('base64url'),{flag:'wx',mode:0o600});}
 const target=path.join(root,'.env');
 let env=fs.existsSync(target)?fs.readFileSync(target,'utf8'):'';
-const defaults={REDIS_URL:'redis://127.0.0.1:6381',TOKEN_SIGNING_KEY_PATH:'.local-secrets/token-signing.key',OPERATOR_SECRET_PATH:'.local-secrets/operator.key',ALLOWED_ORIGINS:'http://127.0.0.1:5173,http://localhost:5173'};
+const defaults={REDIS_URL:'redis://127.0.0.1:6381',TOKEN_SIGNING_KEY_PATH:'.local-secrets/token-signing.key',OPERATOR_SECRET_PATH:'.local-secrets/operator.key',WEBHOOK_ENCRYPTION_KEY_PATH:'.local-secrets/webhook-encryption.key',ALLOWED_ORIGINS:'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5100,http://localhost:5100'};
+defaults.ADMIN_ALLOWED_ORIGINS=`http://127.0.0.1:${process.env.PORT||5100},http://localhost:${process.env.PORT||5100}`;
+Object.assign(defaults,{METRICS_AUTH_TOKEN_PATH:'.local-secrets/metrics.key',BACKUP_ENCRYPTION_KEY_PATH:'.local-secrets/backup.key',OPS_PORT:'9100',HISTORY_RETENTION_DAYS:'90',RETENTION_ENABLED:'false',DRAIN_TIMEOUT_MS:'300000'});
 for(const [key,value] of Object.entries(defaults)) {
   const line=new RegExp('^'+key+'\\s*=([^\\r\\n]*)','m');
   const previous=env.match(line);

@@ -104,7 +104,9 @@ function createRoomManager({worker,mediasoup,mediaCodecs=CODECS,listenIps,maxPar
   async function close() {if(closed)return;closed=true;for(const room of [...rooms.values()])closeRoom(room.key);if(worker&&!worker.closed)worker.close();}
   worker?.on('died',()=>{closed=true;for(const room of [...rooms.values()])closeRoom(room.key);});
   return Object.freeze({join,createTransport,connectTransport,produce,consume,resumeConsumer,listProducers,closeProducer,leave,closeRoom,close,
-    getRoomCount:()=>rooms.size,getWorker:()=>worker});
+    getRoomCount:()=>rooms.size,getWorker:()=>worker,getResourceCounts:()=>{
+      const counts={rooms:0,endpoints:0,transports:0,producers:0,consumers:0};for(const room of rooms.values()){if(room.closed||room.router.closed)continue;counts.rooms++;for(const participant of room.endpoints.values()){counts.endpoints++;for(const kind of ['transports','producers','consumers'])counts[kind]+=[...participant[kind].values()].filter(value=>!value.closed&&!value.transport?.closed).length;}}return Object.freeze(counts);
+    }});
 }
 
 module.exports={CODECS,createRoomKey,createRoomManager};

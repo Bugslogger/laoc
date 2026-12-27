@@ -24,7 +24,7 @@ async function main(){
   const redis=createClient({url:process.env.CALLING_TEST_REDIS_URL});redis.on('error',()=>{});await redis.connect();
   const config=runtimeConfig();
   if(process.env.CALLING_TEST_TURN_TRANSPORT)config.turnUrls=config.turnUrls.filter(url=>url.includes('transport='+process.env.CALLING_TEST_TURN_TRANSPORT));
-  const runtime=createRuntime(db,redis,{...config,namespace,origins:['http://127.0.0.1:5174']});
+  const runtime=createRuntime(db,redis,{...config,logging:false,namespace,origins:['http://127.0.0.1:5174']});
   const api=http.createServer(createApp(db,runtime)),io=attachSignaling(api,runtime),worker=startControlWorker(db,runtime);
   await new Promise(resolve=>api.listen(5110,'127.0.0.1',resolve));
   const {createDemoApp}=require('../../examples/demo-backend');

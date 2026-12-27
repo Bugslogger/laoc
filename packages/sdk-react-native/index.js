@@ -75,4 +75,7 @@ function createNativeCallLifecycle({client,callUi,displayName='Calling',resolveC
     dispose(){if(disposed)return;disposed=true;sdkUnsubscribe();stateUnsubscribe();subscriptions.splice(0).forEach(remove=>remove());listeners.clear();}
   });
 }
-module.exports={createCallingClient,createReactNativeMediaAdapter,createCallKeepAdapter,createNativeCallLifecycle,CallingError};
+module.exports={createCallingClient,createReactNativeMediaAdapter,createCallKeepAdapter,createNativeCallLifecycle,CallingError,
+  createLocalIdentity:require('@calling-internal/sdk-core').createLocalIdentity,
+  createLanSignalingAdapter:require('@calling-internal/sdk-core').createLanSignalingAdapter,
+  createSqliteLocalHistory:require('@calling-internal/sdk-core').createSqliteLocalHistory};

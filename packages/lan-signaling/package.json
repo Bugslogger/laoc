@@ -1,0 +1,4 @@
+{
+  "name":"@calling-internal/lan-signaling","version":"0.0.1","private":true,"main":"index.js",
+  "dependencies":{"ws":"8.23.2"}
+}

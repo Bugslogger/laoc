@@ -1,11 +1,20 @@
 {
   "name": "@calling-internal/sdk-core",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "main": "index.js",
   "exports": "./index.js",
   "dependencies": {
-    "@calling-internal/protocol": "0.0.1",
+    "@calling-internal/protocol": "0.1.0",
     "socket.io-client": "4.8.4"
+  },
+  "license": "UNLICENSED",
+  "files": [
+    "*.js",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.13 <25"
   }
 }

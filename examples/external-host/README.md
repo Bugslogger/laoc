@@ -1,0 +1,13 @@
+# Independent host example
+
+This is an external inventory application, not an npm workspace or a messaging application. Its own JWT issuer (`inventory-identity`, audience `inventory-host`, HS256) authenticates opaque employee IDs. Calling keys stay in its backend. `/calling/session` derives the calling user from a verified host JWT with `callingEnabled:true`; callers cannot choose a tenant/user/scopes in the request body. Application pair policy remains enforced by the calling API.
+
+Run `npm run sdk:pack` at the calling-system root. In a clean copy of this folder, install the packed server SDK and `jsonwebtoken@9.0.3` using `npm install /absolute/path/to/calling-internal-sdk-server-0.1.0.tgz jsonwebtoken@9.0.3 --ignore-scripts`. Set `HOST_IDENTITY_KEY_PATH` to a separate secret file of at least 32 random bytes, `CALLING_API_URL`, and backend-only `CALLING_API_KEY`. Run `npm start`; the default port is 5200 on loopback.
+
+Set `API_ONLY=true` to use `api-only.js`, which imports no calling SDK and calls REST directly. POST `/calling/session` with your inventory JWT as Bearer authorization and JSON `{deviceId,platform}`. The response contains a scoped, short-lived calling user token. Configure the web/native SDK's token provider to call this endpoint through the host application's same-origin backend. This example does not enable anonymous synthetic users, issue host login credentials or bypass the calling policy. Use trusted HTTPS and your real authentication/rate-limit gateway for external deployment.
+
+`npm run test:c6:packages` packs every SDK and optional UI package, installs the tarballs together into a separate unrelated project, checks that no workspace symlinks were used, and runs `smoke.js` against the public exports. Native module loading is checked without claiming a physical native call.
+
+With dedicated test PostgreSQL/Redis URLs configured, that command also starts an isolated real API and runs the packed core/server SDK against it: scoped user-token exchange, Socket.IO connection, invite/reject and durable history. It does not substitute a mock fetch for that acceptance path.
+
+`webhook-receiver.js` supplies a separate HTTP receiver with a durable SQLite inbox. Provide its persistent database path, application/tenant IDs and webhook signing secret, then mount it behind your public HTTPS endpoint. It verifies exact raw bytes and atomically stores the event before acknowledgement; duplicate delivery remains successful across a receiver restart. Process the inbox separately with your host's idempotent worker. The calling service will not accept loopback/private receiver destinations; the local integration test uses an injected sender and does not establish public deployment reachability.

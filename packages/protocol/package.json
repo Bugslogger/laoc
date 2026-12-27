@@ -1,8 +1,19 @@
 {
   "name": "@calling-internal/protocol",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "main": "index.js",
   "exports": "./index.js",
-  "dependencies": { "zod": "4.6.7" }
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "license": "UNLICENSED",
+  "files": [
+    "*.js",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.13 <25"
+  }
 }

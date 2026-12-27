@@ -7,8 +7,10 @@ const { scopes } = require('../validators/control');
 const claimsSchema = z.object({ sub:z.string().min(1).max(256), tenantId:z.uuid(), applicationId:z.uuid(), deviceId:z.uuid(),
   jti:z.uuid(), ver:z.number().int().nonnegative(), scopes:z.array(z.enum(scopes)).min(1),
   iat:z.number().int(), exp:z.number().int(), iss:z.string(), aud:z.literal('calling-system') }).strict();
-function createTokenService(pool, { signingKey, issuer = 'independent-calling-system' }) {
-  if (!Buffer.isBuffer(signingKey) || signingKey.length < 32) throw new Error('Token signing key requires at least 32 bytes');
+function createTokenService(pool, { signingKey, signingKeyring,issuer = 'independent-calling-system' }) {
+  if(signingKeyring)require('../config/keyring').validateKeyring(signingKeyring,'token');
+  if (!signingKeyring&&(!Buffer.isBuffer(signingKey) || signingKey.length < 32)) throw new Error('Token signing key requires at least 32 bytes');
+  const activeKey=signingKeyring?signingKeyring.keys[signingKeyring.active]:signingKey;
   async function issue(application, input) {
     input = require('../validators/control').parse(require('../validators/control').token, input);
     return transaction(pool, async db => {
@@ -22,7 +24,7 @@ function createTokenService(pool, { signingKey, issuer = 'independent-calling-sy
       if (!row || row.external_user_id !== input.userId || row.revoked_at) fail(403,'DEVICE_FORBIDDEN','Device is unavailable or belongs to another user');
       const jti = randomUUID();
       const accessToken = jwt.sign({ tenantId:application.tenantId,applicationId:application.applicationId,deviceId:input.deviceId,
-        ver:row.token_version,scopes:input.scopes }, signingKey, { algorithm:'HS256',issuer,audience:'calling-system',subject:input.userId,jwtid:jti,expiresIn:input.ttlSeconds });
+        ver:row.token_version,scopes:input.scopes }, activeKey, { algorithm:'HS256',...(signingKeyring?{keyid:signingKeyring.active}:{}),issuer,audience:'calling-system',subject:input.userId,jwtid:jti,expiresIn:input.ttlSeconds });
       const claims = jwt.decode(accessToken);
       await db.query('INSERT INTO calling_sessions (jti,tenant_id,application_id,user_id,device_id,token_version,expires_at) VALUES ($1,$2,$3,$4,$5,$6,to_timestamp($7))',
         [jti,application.tenantId,application.applicationId,input.userId,input.deviceId,row.token_version,claims.exp]);
@@ -31,7 +33,14 @@ function createTokenService(pool, { signingKey, issuer = 'independent-calling-sy
   }
   async function authenticate(token, scope) {
     let claims;
-    try { claims = claimsSchema.parse(jwt.verify(token, signingKey, { algorithms:['HS256'],issuer,audience:'calling-system',maxAge:'15m' })); }
+    try {
+      if(typeof token!=='string'||token.length>8192)throw new Error();
+      const header=jwt.decode(token,{complete:true})?.header;
+      if(!header||header.alg!=='HS256')throw new Error();
+      const key=signingKeyring?(Object.hasOwn(signingKeyring.keys,header.kid||'legacy')?signingKeyring.keys[header.kid||'legacy']:undefined):signingKey;
+      if(!key||header.kid&&!signingKeyring)throw new Error();
+      claims = claimsSchema.parse(jwt.verify(token,key,{algorithms:['HS256'],issuer,audience:'calling-system',maxAge:'15m'}));
+    }
     catch { fail(401,'UNAUTHORIZED','Invalid or expired calling token'); }
     const result = await pool.query(`SELECT s.jti FROM calling_sessions s JOIN tenants t ON t.id=s.tenant_id
       JOIN devices d ON d.tenant_id=s.tenant_id AND d.id=s.device_id AND d.external_user_id=s.user_id

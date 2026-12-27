@@ -1,6 +1,6 @@
 # Independent calling system
 
-This is a separate calling project governed by [CODEX_CALLING_SYSTEM.md](CODEX_CALLING_SYSTEM.md). C1 implements a standalone online 1:1 control plane: tenant/application authentication, scoped calling tokens, transactional call state, REST and Socket.IO signaling. C2 adds headless web/RN SDK source, a real browser P2P demo and a mobile demo scaffold; physical-phone and separate-network acceptance remains incomplete. It has no runtime dependency on the messaging application or LiveKit. See [C2 setup and limits](docs/c2.md).
+This is a separate calling project governed by [CALLING_SYSTEM.md](docs/CALLING_SYSTEM.md). C1 implements a standalone online 1:1 control plane: tenant/application authentication, scoped calling tokens, transactional call state, REST and Socket.IO signaling. C2 adds headless web/RN SDK source, a real browser P2P demo and a mobile demo scaffold; physical-phone and separate-network acceptance remains incomplete. It has no runtime dependency on the messaging application or LiveKit. See [C2 setup and limits](docs/c2.md).
 
 Use Node 22.13+ within the declared engine range. Follow [C1 local setup, authorization and protocol](docs/c1.md). With a dedicated PostgreSQL `DATABASE_URL` in your ignored `.env` and Redis running locally:
 
@@ -17,4 +17,14 @@ The initial C1 schema can be applied to a dedicated PostgreSQL database by setti
 
 Application API keys are described in [API key setup](docs/api-keys.md). Operators can provision applications through the protected API; host backends exchange their application credential for scoped user/device tokens. See the [OpenAPI](docs/openapi.yaml), [AsyncAPI](docs/asyncapi.yaml), and C1 guide before integration.
 
+For SDK purpose, supported platforms, architecture, backend token exchange, web examples and REST/Socket.IO integration, read the [SDK and API integration guide](docs/integration.md). The standalone API now serves the customer console at `/admin/` for tenant-scoped application/policy/API-key management; follow [console enrollment and setup](docs/customer-console.md). No default customer password is created.
+
+Private SDK/UI release `0.1.0` is available through `npm run sdk:pack`; seven tarballs and an integrity manifest are written to `.verification/c6-packages/`. `npm run test:c6:packages` installs them into a clean unrelated host and verifies real token/socket/invite/reject/history integration. [Signed webhooks](docs/sdk/webhooks.md), durable delivery/receiver examples and [optional UI packages](docs/sdk/packaging.md) are included. Nothing is published to a public registry. See [C6 evidence](docs/c6.md).
+
+Run `npm run docs:web` to open the standalone documentation website at `http://127.0.0.1:5175`. It reads the existing guides directly and includes search, navigation, diagrams, copyable examples and schema downloads. Build with `npm run docs:build`; static output is `examples/docs-web/dist/`. See [documentation website setup](examples/docs-web/README.md) for preview, deployment and tests. The docs website runs independently of all calling services.
+
 For the local Alice/Bob browser calling demo, run `npm run demo:setup`, then `npm start`, `npm run demo:backend` and `npm run demo:web` in separate terminals. Follow [Calling Lab setup](docs/c2.md) for direct/TURN routes, SDK APIs and the mobile demo. Same-host synthetic-media tests do not prove physical-device or separate-network behavior.
+
+For the independent offline LAN demo, run `npm run demo:lan` and `npm run demo:web`, then open `/?mode=local&user=alice` and `/?mode=local&user=bob` in separate browser profiles. Exchange and verify pairing cards on both sides before connecting. No calling API, token issuer, PostgreSQL, Redis or TURN is required. See [offline setup and acceptance](docs/offline.md) and the [local SDK guide](docs/sdk/local.md). Physical WAN-disconnected/mobile/hotspot acceptance remains open.
+
+For replacing an application's existing calling provider, the [migration SDK guide](docs/sdk/migration.md) covers durable routing, tenant-scoped identity mappings, gated cohort rollout and reversible history archives. `npm run demo:migration` runs a disposable synthetic example; `npm run test:c8` also checks the real independent REST path using dedicated test services. Actual messaging integration, parity and old-provider removal remain subject to separate approval and acceptance. See [C8 status](docs/c8.md).

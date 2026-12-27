@@ -1,8 +1,16 @@
 {
   "name": "@calling-internal/sdk-server",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "main": "index.js",
   "exports": "./index.js",
-  "engines": { "node": ">=22.13 <25" }
+  "engines": {
+    "node": ">=22.13 <25"
+  },
+  "license": "UNLICENSED",
+  "files": [
+    "*.js",
+    "README.md",
+    "CHANGELOG.md"
+  ]
 }

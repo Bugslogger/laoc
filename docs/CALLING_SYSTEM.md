@@ -1,4 +1,4 @@
-# Independent Calling System — Codex Specification
+# Independent Calling System — Specification
 Version 3 integration addendum | Standalone calling package v1.0 | 14 December 2026
 
 ## 1. Mission and binding decisions
@@ -15,7 +15,7 @@ Host app backend authenticates its user and requests a short-lived scoped callin
 calling-system/
   AGENTS.md
   README.md
-  CODEX_CALLING_SYSTEM.md
+  CALLING_SYSTEM.md
   IMPLEMENTATION_STATUS.md
   package.json / package-lock.json
   .env.example / .gitignore
@@ -97,7 +97,7 @@ Proposed test targets (not guarantees): controlled same-region lab p95 invite ac
 ## 12. Implementation sequence and acceptance
 C0 compatibility spike: inspect references, resolve exact dependency versions, verify RN WebRTC and SFU build on target platforms, license report, threat model, decision records. C1 standalone server/protocol: tenant authentication, migration, state machine, REST/socket contracts, demo token issuer; tests prove tenant isolation and race handling. C2 SDKs + P2P: two independent web clients and Android/iOS physical phones call, reject, end, reconnect; force TURN relay on separate networks and inspect stats. C3 platform lifecycle: incoming calls, permission denial, native UI, audio routes, push expiration and multi-device acceptance; document unsupported OS states. C4 group SFU: 3 then 8 participants, join/leave, mute, screen share where supported, bandwidth/load and worker failure; encryption gate as above. C5 local Wi-Fi: WAN and backend disabled, verified identity, calls over LAN/hotspot, loss/reconnect; Wi-Fi Direct only if supported, no external dependencies. C6 packaging/integration: npm pack SDKs, install in clean external host with unrelated identity system, demonstrate API-only integration, signed webhooks and optional UI. C7 production readiness: security tests, load report, observability, backup restore, release notes, deployment both with and without Docker. C8 messaging migration: adapter mapping existing user IDs/call history, feature flag and rollback; remove LiveKit only after parity, no impact to V1/V2 messaging. Record each milestone in IMPLEMENTATION_STATUS.md; do not claim device or network tests passed without evidence.
 
-## 13. Definition of done and Codex operating rules
+## 13. Definition of done and operating rules
 All code/config/tests/docs under calling-system/; no edits elsewhere except separately approved integration. npm ci, lint, unit, integration and contract tests pass in CI; real browser media E2E and physical device matrix documented; no placeholders in production paths. Unit: transition/race, dedup, token, adapter contracts, cleanup. Integration: Postgres/Redis, REST/socket membership, TURN auth, SFU ownership, webhooks replay/SSRF, restart. E2E: online direct/relay, 1:1 and group, offline Wi-Fi, blocked user, expired token, denied permissions, multi-device, loss, teardown, separate host. Include README quickstart, troubleshooting, OpenAPI/AsyncAPI, integration samples, package API docs, diagrams, license notices, migration notes and manual verification report. Use .env.example only; no credentials. Avoid unrelated refactors. Implement incrementally; inspect existing directory before creating, never overwrite user files, keep commits scoped. If credentials, hardware, dependency compatibility or security requirements block a gate, record exact blocker and reproducible steps; do not fake success. Ask owner approval before material technology substitutions or enabling non-E2EE group mode.
 
 ## 14. Verified technical references and unresolved decisions

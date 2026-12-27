@@ -1,0 +1,29 @@
+[Unit]
+Description=Independent calling control plane
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=calling
+Group=calling
+WorkingDirectory=/opt/calling-system
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/calling-system/.env
+ExecStart=/usr/bin/node /opt/calling-system/server/server.js
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=360
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

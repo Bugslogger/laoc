@@ -11,7 +11,15 @@ function summarizeStats(report,previous) {
   const elapsed=previous?Math.max(0,(timestamp-previous.timestamp)/1000):0;
   const lost=total(incoming,'packetsLost'),received=total(incoming,'packetsReceived');
   const deltaLost=Math.max(0,lost-(previous?.packetsLost||0)),deltaReceived=Math.max(0,received-(previous?.packetsReceived||0));
+  const isAudio=row=>row.kind==='audio'||row.mediaType==='audio'||byId.get(row.codecId)?.mimeType?.toLowerCase().startsWith('audio/');
+  const audioIncoming=incoming.filter(isAudio),audioOutgoing=outgoing.filter(isAudio);
+  const audioBytesSent=total(audioOutgoing,'bytesSent'),audioBytesReceived=total(audioIncoming,'bytesReceived');
+  const level=list=>{const values=list.map(row=>row.audioLevel).filter(value=>typeof value==='number'&&Number.isFinite(value));return values.length?Math.max(0,Math.min(1,Math.max(...values))):null;};
   return {timestamp,bytesSent,bytesReceived,packetsLost:lost,packetsReceived:received,
+    audio:{bytesSent:audioBytesSent,bytesReceived:audioBytesReceived,
+      sendBitrate:elapsed&&previous.audio?Math.max(0,(audioBytesSent-previous.audio.bytesSent)*8/elapsed):0,
+      receiveBitrate:elapsed&&previous.audio?Math.max(0,(audioBytesReceived-previous.audio.bytesReceived)*8/elapsed):0,
+      inputLevel:level(rows.filter(row=>row.type==='media-source'&&isAudio(row))),outputLevel:level(audioIncoming)},
     sendBitrate:elapsed?Math.max(0,(bytesSent-previous.bytesSent)*8/elapsed):0,
     receiveBitrate:elapsed?Math.max(0,(bytesReceived-previous.bytesReceived)*8/elapsed):0,
     rttMs:Math.max(0,Math.min(60000,(Number(pair?.currentRoundTripTime)||0)*1000)),

@@ -1,0 +1,5 @@
+# Add under scrape_configs only when the private turn profile is deployed.
+# Keep username labels disabled and never publish the metrics port publicly.
+- job_name: calling-turn
+  static_configs:
+    - targets: [turn:9641]

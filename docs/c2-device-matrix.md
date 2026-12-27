@@ -5,6 +5,8 @@ Updated 15 December 2026. **C2 acceptance remains open.** Do not infer device/ne
 | Pair / environment | Evidence | Remaining work |
 |---|---|---|
 | User's two-sided Chrome test, same network, direct route | User confirmed working microphones and cameras on both sides on 15 December 2026 | Device/OS/browser versions, native SDKs and separate-network forced relay remain unverified |
+| User's Chrome two-tab follow-up, 16 December 2026 | Screen sharing reported working; voice playback produces noise and Microphone Array input level is reported as 0% | Clear speech and physical audibility remain unresolved; do not interpret connected audio as an audibility pass |
+| User's later voice update, 16 December 2026 | Owner reports voice now audible and requests amplification | Exact playback/test mode, device/browser versions and hardware quality were not supplied; native and separate-network acceptance remain open |
 | Chromium 160.0.8195.19, independent contexts on this Windows host | Synthetic audio/video RTP, rendered video, accept/reject/cancel/end, capture controls, ICE restart, signaling recovery and token refresh exercised | Physical audio/camera/speaker check and longer-duration test |
 | Chromium, same-host Coturn loopback relay | Relay-only selected candidate and RTP verified in the lab | Separate-network forced relay and public TURN/TLS/firewall tests |
 | React Native 0.89.0 / react-native-webrtc 155.0.2 | Android arm64 debug APK built and signature verified; Android/iOS Metro bundles generated | iOS native build and physical runtime compatibility verification |

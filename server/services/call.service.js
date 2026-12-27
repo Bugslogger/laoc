@@ -1,9 +1,10 @@
 const { randomUUID, createHash } = require('node:crypto');
-const { transaction } = require('../models/database');
+const { transaction,afterCommit } = require('../models/database');
 const { idempotent } = require('./idempotency.service');
 const { canTransition } = require('./lifecycle');
 const { authorizeFromPolicy } = require('./authorization.service');
 const { fail } = require('../utils/errors');
+const {enqueueWebhooks}=require('./webhook.service');
 const TERMINAL = ['ENDED','REJECTED','CANCELED','MISSED','FAILED'];
 function createCallService(pool, options = {}) {
   const authorize = options.authorize || authorizeFromPolicy;
@@ -40,6 +41,8 @@ function createCallService(pool, options = {}) {
     const eventId = randomUUID();
     await db.query('INSERT INTO call_events (id,tenant_id,call_id,revision,type,actor_id,payload) VALUES ($1,$2,$3,$4,$5,$6,$7)', [eventId,row.tenant_id,row.id,state.revision,type,actorId,payload]);
     await db.query('INSERT INTO outbox (id,tenant_id,type,payload) VALUES ($1,$2,$3,$4)', [eventId,row.tenant_id,'signal',{eventId,applicationId:row.application_id,...payload}]);
+    await enqueueWebhooks(db,{tenantId:row.tenant_id,applicationId:row.application_id,eventId,type,call:state});
+    afterCommit(db,()=>options.metrics?.increment('call_events',{type}));
     return state;
   }
   async function transition(db,row,to,reason,actorId) {
@@ -50,6 +53,7 @@ function createCallService(pool, options = {}) {
       ended_at=CASE WHEN $6 THEN now() ELSE ended_at END WHERE tenant_id=$1 AND id=$2`,
       [row.tenant_id,row.id,to,deadline?new Date(Date.now()+deadline):null,reason,TERMINAL.includes(to)]);
     if (TERMINAL.includes(to)) await db.query("UPDATE call_participants SET state=CASE WHEN state='declined' THEN state ELSE 'left' END,left_at=now() WHERE tenant_id=$1 AND call_id=$2", [row.tenant_id,row.id]);
+    if(to==='ACTIVE'&&row.answered_at)afterCommit(db,()=>options.metrics?.observe('call_seconds',Math.max(0,Date.now()-new Date(row.answered_at).getTime())/1000,{phase:row.state==='CONNECTING'?'setup':'recovery',kind:row.kind}));
     const type=to==='REJECTED'?'call:reject':to==='CANCELED'?'call:cancel':TERMINAL.includes(to)?'call:end':'call:state';
     return event(db,row,type,actorId);
   }
@@ -75,7 +79,8 @@ function createCallService(pool, options = {}) {
     });
   }
   async function create(p,input,key) {
-    return transaction(pool,async db=> {
+    const release=options.lifecycle?.enterCreate();
+    try{return await transaction(pool,async db=> {
       await live(db,p);
       return idempotent(db,p,key,'create',input,async()=> {
         const peer=input.peerIds[0];
@@ -99,7 +104,7 @@ function createCallService(pool, options = {}) {
           [randomUUID(),p.tenantId,'push:invite',{applicationId:p.applicationId,callId:id,userId:peer,expiresAt:invited.deadlineAt}]);
         return invited;
       });
-    });
+    });}finally{release?.();}
   }
   async function action(p,id,input,key) {
     return transaction(pool,async db=> {
@@ -199,6 +204,10 @@ function createCallService(pool, options = {}) {
       }
     });
   }
-  return { create,action,get,list,connectivity,signal,expire,disconnect,recover };
+  async function activeCount(){return (await pool.query("SELECT count(*)::int AS count FROM calls WHERE state=ANY('{CREATED,RINGING,CONNECTING,ACTIVE,RECONNECTING}')")).rows[0].count;}
+  async function terminateActive(){return transaction(pool,async db=>{const rows=await db.query("SELECT * FROM calls WHERE state=ANY('{CREATED,RINGING,CONNECTING,ACTIVE,RECONNECTING}') FOR UPDATE");for(const row of rows.rows)await transition(db,row,'FAILED','server_shutdown','system');return rows.rowCount;});}
+  // Used only after token authentication for metadata delivery; no snapshot reload is needed.
+  async function canReceive(p,id){return (await pool.query('SELECT 1 FROM calls c JOIN call_participants cp ON cp.tenant_id=c.tenant_id AND cp.call_id=c.id WHERE c.tenant_id=$1 AND c.application_id=$2 AND c.id=$3 AND cp.user_id=$4',[p.tenantId,p.applicationId,id,p.sub])).rowCount===1;}
+  return { create,action,get,list,connectivity,signal,expire,disconnect,recover,activeCount,terminateActive,canReceive };
 }
 module.exports = { createCallService, TERMINAL };

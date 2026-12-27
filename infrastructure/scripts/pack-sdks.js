@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path');
+const {spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),directory=path.join(root,'.verification','c6-packages');
+const packages=['protocol','sdk-core','sdk-web','sdk-react-native','sdk-server','ui-react','ui-react-native'];
+function npm(args,cwd){const cli=process.env.npm_execpath;if(!cli)throw new Error('Run this script through npm');const result=spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',maxBuffer:4*1024*1024});if(result.status!==0)throw new Error('npm command failed: '+result.stderr);return result.stdout;}
+function pack(){fs.mkdirSync(directory,{recursive:true});const artifacts=[];for(const name of packages){const manifest=require(path.join(root,'packages',name,'package.json'));const result=JSON.parse(npm(['pack','--json','--ignore-scripts','--pack-destination',directory],path.join(root,'packages',name)))[0];const files=result.files.map(file=>file.path);if(files.some(file=>/node_modules|(^|\/)tests?\/|\.env|\.pem|\.key|verification/i.test(file)))throw new Error('Unexpected private/test file in '+manifest.name);artifacts.push({name:manifest.name,version:manifest.version,path:path.join(directory,result.filename),integrity:result.integrity,files});}fs.writeFileSync(path.join(directory,'manifest.json'),JSON.stringify(artifacts,null,2)+'\n');return artifacts;}
+if(require.main===module){try{for(const artifact of pack())console.log(artifact.name+'@'+artifact.version+' -> '+path.basename(artifact.path));}catch(error){console.error(error.message);process.exitCode=1;}}
+module.exports={pack,npm,root};

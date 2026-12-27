@@ -461,6 +461,14 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "connectionType": {
+                      "type": "string",
+                      "enum": [
+                        "direct",
+                        "relay",
+                        "unknown"
+                      ]
                     }
                   },
                   "required": [
