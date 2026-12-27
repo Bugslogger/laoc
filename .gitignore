@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+build/
+dist/
+*.log
+*.pem
+*.key
+*.p12
+.local-secrets/
+.verification/
